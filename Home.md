@@ -1,6 +1,9 @@
 # Filetools braindump
-## Tar file overhead
-* Ubuntu uses Unix Standard TAR (USTAR) which has an overhead of 512 bytes per file.
-* Each file size is rounded up to the nearest 512 bytes boundary.
-* The tar file is filled up to the end of the last started block (4Mb with filetools blocking factor).
-* At least 2 full 512b blocks of zeroes are present at the end of the tar file. Tar will guarantee this, starting a new block if needed.
+## Tar file overhead (pax format)
+1. Each file in the tarball has the following overheads:
+  * 512 bytes of pax metadata header
+  * 512 bytes of pax metadata (for reasonable amounts of xattrs)
+  * 512 bytes of file header
+  * 0-511 zero padding bytes to fill the block calculate as: overhead = 512 - (filesize % 512)
+1. The end of tarball marker consists of at least two 512 blocks of zeroes to denote the end of the tarball.
+1. The tarball is padded to the nearest blocking limit marker with zeroes. Blocking limit is 8192 * 512 bytes or 4MB.
