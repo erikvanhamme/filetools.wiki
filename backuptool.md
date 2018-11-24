@@ -209,5 +209,54 @@ The bin packing algorithm used to divide the tapes over the files is 'First Fit'
 These things should be considered when adding tapesets:
 1. The selection algorithm will sort the tapes by label and take the first available one(s) from the list. if you have 8 free LTO-1 tapes in the catalog with low-numbered labels, these will be selected over the free LTO-4 tape with a higher tape label number. You can control this by guessing how much data will be in the tapeset and only adding the free tapes needed. This will force the add tapeset feature to use only the tapes you want.
 1. The add tapeset feature cannot deal with tapes of different sizes. It will assume that the sizes of all selected tapes are the same as the first selected tape size.
+
 The 2 above points will be fixed in a further release. See recommended use section below for more info on how to create tapesets without getting burned by the current limitations.
 #### --remove-tapesets
+Removes the tapesets given as arguments. This will delete the file->tape allocations. Files that are in the catalog and on tape, but not on disk (on_disk flag is 0) will be removed from the catalog.
+
+All the tapes that were member of the tapesets will be marked as erased.
+
+There is no undo. Be careful.
+#### --rename
+Renames a tapeset from old_name to new_name. Old_name and new_name are the arguments.
+#### --list-tapesets
+Lists the tapesets known in the catalog. Can be used without arguments, or with search terms as arguments. The search termscan contain the % wildcard character. See --list-tapes for more info on the wildcard.
+
+When run without arguments, will list all the tapesets in the catalog.
+#### --info-tapesets
+Displays information about the tapesets with the given names. The names are supplied as arguments. When no name is supplied as an argument, will give info about all the tapesets in the catalog.
+### Modifiers
+#### --verbose --quiet
+These modifiers increase and reduce the output of data on the command line. --verbose will increase the output. --quiet will reduce it to the point of no output unless there are errors.
+
+Enabling the --quiet modifier will automatically disable the --verbose modifier.
+
+It makes no sense to use --quiet together with the --list-x and --info-x actions.
+#### --sql
+The --sql modifier is a debug option that will print all executed SQL queries on the terminal. It is a debug option for the database and normal users should not be needing this. If you are curious what the DB is doing, you can run with --sql.
+#### --async
+the --async modifier puts the database in async mode. This greatly increases the performance (useful when adding and removing tapesets) but is dangerous in case your pc crashes or you have power cut.
+
+If you run on a server with ECC memory and a UPS, you can enable it and not worry. If you run on a 10 year old pc on an African power grid, leave it off.
+#### --rewind --offline
+These modifiers control if the tape will be rewound or offlined after the action is completed. It only applies to tape actions that take a device argument.
+
+--rewind will tell the tool to rewind the tape.
+
+--offline will tell the tool to offline the tape. (Usually offline ejects the tape, but in some cases with tape libraries, offline will not eject the tape from the machine.)
+#### --compression
+Enables the hardware compression if the tape drive has the feature.
+
+Compression is not useful for movies and music, but if you have terabytes of documents, enabling the compression may speed up the restore.
+
+Please note that the add tapeset algorithm assumes no compression is applied to the data. Therefore, only the pre compression file size is considered. If your data compresses at a ratio of 2:1 you may end up with 2 tapes each 50% full while the tapeset thinks both tapes are 100% full.
+#### --double --triple
+Instructs the --add-tapeset algorithm to make multiple copies of the tapeset being created. It will have 2 copies of each tape in the tapeset.
+
+The tapesets have ' (primary)', ' (secondary)' or ' (tertiary)' attached to their name when created.
+#### --incremental
+Will make an incremental tapeset as an overlay to an existing one. Is currently not implemented.
+#### --ffd
+Uses First Fit Decreasing bin packing algorithm. See --add-tapeset.
+#### --no-tape-level
+Fills tapes to 100% without leveling. See --add-tapeset.
