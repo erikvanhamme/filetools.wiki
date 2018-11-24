@@ -134,3 +134,19 @@ This action will prune the catalog from files that are no longer on disk. Each p
 This action will find all the files recursively in the paths given as arguments. All found files will then be hashed (SHA1). The tool checks in the catalog if there are other files with the same SHA1 hash as the found file. If it finds the same SHA1 in the catalog, it will print a statement about the match. If not found there is no output.
 
 This action is useful to check for duplicates. If you are adding a bunch of files to the dataset, you can scan first for duplicates. The output of the --check action can be easily changed to a remove script with the use of sed and awk.
+#### --add-tapes
+This action adds tapes to the catalog. It can be used in 2 ways:
+1. Each tape label supplied as a separate argument.
+1. Multiple tape labels grouped together in an argument. Each label is then preceded and succeeded by a *.
+
+Option 2 is useful if you have many tapes and have bought a cheap barcode reader on ebay.
+A possible invocation for option 2:
+```
+backuptool --add-tapes *000000L1**000001L1*
+```
+#### --remove-tapes
+This action removes tapes from the catalog. It can be useful if you are upgrading tapes (to remove the old ones).
+
+The tool will refuse to remove tapes that are part of a tapeset.
+
+The tapes arguments can be supplied in the same 2 ways as --add-tapes.
