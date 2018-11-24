@@ -125,7 +125,6 @@ Tapesets:
           --ffd                              First Fit Decreasing bin packing for --add-tapeset.
           --no-tape-level                    Fill tape to max instead of leveling for --add-tapeset.
 ```
-There is commandline help foreseen
 ### Actions
 #### --help
 Displays usage help.
