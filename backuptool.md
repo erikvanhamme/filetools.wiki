@@ -32,6 +32,17 @@ sudo ln -s /usr/local/src/filetools/backuptool backuptool
 mkdir -p ~/.local/share/backuptool
 ```
 The catalog is stored in `~/.local/share/backuptool/backuptool.db`. It is created upon first execution of the tool.
+## Catalog entities
+There are 3 entities in the catalog:
+1. Files: the files in the dataset.
+1. Tapes: the tapes the user owns and uses to backup the dataset.
+1. Tapesets: collections of tapes containing files of a common type.
+
+Tapes are handled by the standard LTO tape labels.
+[IBM tape label specs](https://www.ibm.com/support/knowledgecenter/en/STCMML8/com.ibm.storage.ts3500.doc/ipg_3584_mehlab.html)
+These types of tapes are currently supported: LTO-1-(M)8
+
+Tapesets are intended to be used to collect files of a certain type in the dataset. It is possible to make a single tapeset for the entire dataset, or make a tapeset for movies, music, photos, ...
 ## Command line
 A commandline invocation of the backuptool contains 3 different things:
 1. One, and only one action.
@@ -115,4 +126,11 @@ This action recursively adds paths to the catalog. Each argument is treated as a
 This action recursively updates paths in the catalog. Each argument is treated as a path which will be scanned recursively for files. The found files are then compared to the catalog. If a file with the exact same absolute path is in the catalog, the mtime and size will be compared.
 * If the mtime and size are the same, no further action is taken.
 * If the mtime and size are different, the file is hashed (SHA1). After the hashing, the tool checks if the old file is written on a tape. If it is written on a tape, the old file is flagged as not on disk (on_disk=0) and a new file is added to the catalog. If the old file was not on a tape, the record in the catalog is updated with the new size, mtime and sha1.
+#### --remove-paths
+This action recursively scans the given paths and removes the files it finds in them from the catalog. For each file that is removed, the tool will check if the file is on a tape or not. If the file is not on a tape, the record is simply removed from the catalog. If the file is on a tape, its on_disk flag will be set to 0.
+#### --prune
+This action will prune the catalog from files that are no longer on disk. Each path to prune is given as an argument. The backuptool will then find all the files in the catalog that are under the supplied paths. The tool will then check for each matching file in the catalog if the file is still present on disk. If it is present, no changes are made to the catalog. If it is NOT present, the tool will check if the file is on a tape or not. If the file is not on a tape, the record is deleted from the catalog. If the file is on a tape, the on_disk flag is set to 0 in the catalog.
+#### --check
+This action will find all the files recursively in the paths given as arguments. All found files will then be hashed (SHA1). The tool checks in the catalog if there are other files with the same SHA1 hash as the found file. If it finds the same SHA1 in the catalog, it will print a statement about the match. If not found there is no output.
 
+This action is useful to check for duplicates. If you are adding a bunch of files to the dataset, you can scan first for duplicates. The output of the --check action can be easily changed to a remove script with the use of sed and awk.
