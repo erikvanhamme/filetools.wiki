@@ -150,3 +150,64 @@ This action removes tapes from the catalog. It can be useful if you are upgradin
 The tool will refuse to remove tapes that are part of a tapeset.
 
 The tapes arguments can be supplied in the same 2 ways as --add-tapes.
+#### --list-tapes
+Lists the tape labels known to the catalog. Can be run with or without arguments. When run without arguments, the tool will list all the tapes.
+
+When run with an argument, all tape labels will be filtered against the given searchterm. The searchterm supports a wildcard character that can be used multiple times.
+
+e.g. List all LTO-4 tapes starting with 0 and all LTO-6 tapes: `backuptool --list-tapes 0%L4 %L6`
+#### --info-tapes
+Gives detailed info about the tapes known to the catalog. Can be run with a set of labels to restrict the output only to the tapes with the given labels.
+
+Supplying the --verbose modifier will show more columns.
+#### --manifest
+Prints the manifest of the tape with the given label. Only takes one tape label as argument. The output is the content of the manifest.txt file that is (or will be) on the tape.
+#### --mark-erased --mark-written --mark-verified
+These actions can be used to update the catalog in case you have written, verified or erased the tool externally (without calling on backuptool to do it).
+
+External operations can be:
+1. write: use of dd to write a tape from a staged tarball (see --stage).
+1. verify: extracted the tape on a different system, and verified the files with `sha1sum -c manifest.txt` in the extraction directory.
+1. erase: tape erased in external eraser, or by calling `mt-st -f /dev/nst0 erase`
+
+Use the --mark-x methods to bring the catalog in line with reality.
+#### --erase
+Erases the tape using long erase (takes 2 hours on an LTO-4). Marks the tape as erased afterwards.
+
+Takes the tape label and the device to erase it on as arguments.
+#### --write
+Writes the tape using tar. Marks the tape as written afterwards.
+
+Takes the tape label and the device to write it on as arguments.
+#### --verify
+Reads the tape from the given device and matches all the files to the checksums in the manifest.txt file. Running verify is essentially the same as running `tar xvf /dev/nst0 && sha1sum -c manifest.txt`, except it does not use one tape's worth of diskspace to unpack first. The extracted data is filtered on the fly through the SHA1 algorithm to verify it and is not saved on disk.
+
+Takes the tape label and the device to verify it on as arguments.
+#### --write-verify
+First writes and then verifies the tape on the device. See --write and --verify for more details.
+#### --replace
+Replaces a tape with another one. Use this in case a tape was lost, or dropped and you want to replace the old tape with a new one in the tapeset.
+
+Replacing a tape will require a new tape that is not in the catalog yet. It will mark the new tape as erased since it has not been written yet.
+#### --stage
+The stage action stages the tarball to be put on the tape on disk somewhere. This is useful if the tarball will contain many small files and the server cannot meet the data rate required by the tape deck.
+
+To avoid shoe-shining the tape, you can stage the tarball on disk first (assuming you have the free diskspace) and then use dd to transfer it to the actual tape. After the staging, you have a sequentially written large file that is much less stressful to the system to transfer to tape at a high enough data rate.
+
+Please note: The backuptool assumes a blocksize of 4MB in all the operations. Make sure to use bs=4M with dd when transferring to tape.
+#### --add-tapeset
+Adds a tapeset to the catalog. It takes the name of the tapeset and a set of paths as arguments.
+
+The paths are used as search terms to find all the files in the catalog that are descendants of the given paths. These files are collected, a number of tapes needed is calculated, and the files are optimally distributed over the tapes.
+
+You can add multiple copies of a new tapeset at once by using the --double and --triple modifiers. 
+
+Adding tapesets will try to level the files over the tapes, preferring to have 2 tapes each loaded at 51% over one tape at 100% and one tape at 2%. This behavior can be overridden with the --no-tape-level modifier.
+
+The bin packing algorithm used to divide the tapes over the files is 'First Fit' to use 'First Fit Decreasing' instead, use the --ffd modifier. More info on wikipedia: [bin packing](https://en.wikipedia.org/wiki/Bin_packing_problem#First-fit_algorithm)
+
+These things should be considered when adding tapesets:
+1. The selection algorithm will sort the tapes by label and take the first available one(s) from the list. if you have 8 free LTO-1 tapes in the catalog with low-numbered labels, these will be selected over the free LTO-4 tape with a higher tape label number. You can control this by guessing how much data will be in the tapeset and only adding the free tapes needed. This will force the add tapeset feature to use only the tapes you want.
+1. The add tapeset feature cannot deal with tapes of different sizes. It will assume that the sizes of all selected tapes are the same as the first selected tape size.
+The 2 above points will be fixed in a further release. See recommended use section below for more info on how to create tapesets without getting burned by the current limitations.
+#### --remove-tapesets
