@@ -260,3 +260,49 @@ Will make an incremental tapeset as an overlay to an existing one. Is currently 
 Uses First Fit Decreasing bin packing algorithm. See --add-tapeset.
 #### --no-tape-level
 Fills tapes to 100% without leveling. See --add-tapeset.
+## Real world usage examples
+Consider a server with 1 TB of pictures, 2 TB of music and 3 TB of movies on it in folder /media. The backuptool has been installed, but never been run.
+
+To start the catalog, run the tool once. Use action help because it does nothing, enable verbose and sql to see what is going on under the hood.
+```
+backuptool --help --verbose --sql
+```
+This creates the catalog under `~/.local/share/backuptool/backuptool.db`.
+
+Now your partner says 'I will murder you if you loose the baby/wedding pictures.' Time to back em up. Add them to the catalog first:
+```
+backuptool --add-paths /media/pictures
+```
+This takes a long time because it hashes all the files and adds them to the catalog.
+
+We will need 2 LTO-4 tapes to back up the pictures because 1TB won't fit on a 800 GB cartridge. We want 2 copies (one offsite in case the building burns). That means we need to add 4 LTO-4 tapes.
+```
+backuptool --add-tapes 000001L4 000002L4 000003L4 000004L4
+```
+Check that the tapes are in:
+```
+backuptool --list-tapes
+backuptool --info-tapes --verbose
+```
+
+Cool, now make the tapesets:
+```
+backuptool --add-tapeset 'Pictures @ date' /media/pictures --double
+```
+This makes 2 tapesets, using 2 tapes each, which you can check with:
+```
+backuptool --list-tapesets
+backuptool --info-tapesets
+```
+
+Time to write the first tape, we will verify it after the write. Pop in the tape and execute:
+```
+backuptool --write-verify 000001L4 /dev/nst0 --rewind --offline
+```
+Now go walk the dog for 2 hours until the tape is done, and repeat for the other tapes. (Omit the walking for the subsequent tapes if the dog is tired.)
+
+After all tapes have been written and verified, you can check the status of the tapes with:
+```
+backuptool --info-tapes --verbose
+```
+This will tell you all you need to know about the tapes.
