@@ -261,6 +261,7 @@ Uses First Fit Decreasing bin packing algorithm. See --add-tapeset.
 #### --no-tape-level
 Fills tapes to 100% without leveling. See --add-tapeset.
 ## Real world usage examples
+### Stage one, getting started
 Consider a server with 1 TB of pictures, 2 TB of music and 3 TB of movies on it in folder /media. The backuptool has been installed, but never been run.
 
 To start the catalog, run the tool once. Use action help because it does nothing, enable verbose and sql to see what is going on under the hood.
@@ -299,10 +300,93 @@ Time to write the first tape, we will verify it after the write. Pop in the tape
 ```
 backuptool --write-verify 000001L4 /dev/nst0 --rewind --offline
 ```
-Now go walk the dog for 2 hours until the tape is done, and repeat for the other tapes. (Omit the walking for the subsequent tapes if the dog is tired.)
+Now go walk the dog for 4 hours until the tape is done, and repeat for the other tapes. (Omit the walking for the subsequent tapes if the dog is tired.)
 
 After all tapes have been written and verified, you can check the status of the tapes with:
 ```
 backuptool --info-tapes --verbose
 ```
 This will tell you all you need to know about the tapes.
+### Stage 2, expansion
+You found cheap tapes on ebay, and you want to backupt the rest of your files.
+
+Start by adding them to the catalog:
+```
+backuptool --add-paths /media
+```
+Please note: we are adding /media here /media/pictures is already in the database, so will not be hashed again.
+
+Then we add the tapes needed. 3 tapes for /media/music and 4 for /media/movies:
+```
+backuptool --add-tapes *000005L4**000006L4* ...
+```
+Please note the ** around the tape labels. We are now using the cheap barcode scanner to not have to type the labels. (15 bucks on ebay)
+
+Now we can add the tapesets:
+```
+backuptool --add-tapeset 'Music @ later_date' /media/music
+backuptool --add-tapeset 'Movies @ later_data' /media/movies
+backuptool --info-tapesets
+```
+We only make one copy of each this time.
+
+Then we can write all the tapes again.
+### Stage 3, addiction
+You have been invited (reluctantly) to your borther's wedding where you made 500 new pictures. You have also been removing the red-eyes from the existing pictures since you forgot to turn on your camera's red-eye filter. There were also some duplicate pictures in the /media/pictures folder which you have eliminated. Your backup is no longer up to date and should be properly redone to avoid the murder scenario described above.
+
+Add the new pictures to the catalog first:
+```
+backuptool --add-paths /media/pictures
+```
+Now update the modified pictures in the catalog:
+```
+backuptool --update /media/pictures
+```
+Finally remove the duplicate files from the catalog:
+```
+backuptool --prune /media/pictures
+```
+Please note that the files you pruned from the /media/pictures folder remain in the catalog since they are on the tapes. The --prune operation only flags them as not on disk anymore (on_disk=0).
+
+Next step is to drop the old tapesets:
+```
+backuptool --remove-tapesets 'Pictures @ date (primary)' 'Pictures @ date (secondary)'
+```
+Please note: removing the tapesets marks the 4 tapes as erased and deletes all the files linked to the tapes that have on_disk=0 from the catalog.
+
+Now we can make new tapesets for the updated /media/pictures folder.
+```
+backuptool --add-tapeset 'Pictures @ most_recent_date' /media/pictures --double
+```
+
+Then we write and verify the tapes again.
+```
+backuptool --write-verify 000001L4 /dev/nst0 --rewind --offline
+```
+For all tapes, 4 hours each for LTO-4.
+
+### Summary
+Steps to create a backup:
+1. --add-paths to add the files to the catalog
+1. --add-tapes to add sufficient tapes for the desired tapeset configuration
+1. --add-tapeset to add the tapeset
+1. --write all tapes
+1. --verify all tapes
+
+Steps to update a backup:
+1. --add-paths to add the new files to the catalog
+1. --update to update the updated files in the catalog
+1. --prune to update the removed files in the catalog
+1. --remove-tapesets of the superseded tapesets
+1. --add-tapes if needed
+1. --add-tapeset to create the new tapeset
+1. --write all tapes
+1. --verify all tapes
+
+Full restore from offsite tapes in case the house did burn down. For each tape:
+1. `cd /extract_tape` makes the work folder to extract the stuff.
+1. `tar xvf /dev/nst0` extracts the tape in the work folder.
+1. `sha1sum -c manifest.txt` file integrity check of extracted files (remove all that fail as the contents cannot be trusted)
+1. `rm manifest.txt` removes the manifest of the tape.
+1. `mv -r * /media` moves the correct files to /media
+1. `mt-st -f /dev/nst0 rewoffl`
