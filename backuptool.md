@@ -6,7 +6,7 @@ The tool is created for Linux systems. It was tested on a Ubuntu 16.04 LTS serve
 
 The test hardware consisted of 2 HP LTO-4 fibre channel drives and a QLE2564 fibre-channel adapter. Tests were done with one tape drive writing while the other is verifying. It is possible to run multiple writes at the same time, if your server can support the data-rates needed by both tape decks in parallel.
 ## Intended use and goals
-The backuptool is intended to make making backups on LTO tape easy from Linux systems. Windows/Mac support is not a goal of the project. It is targeted at the people that have a lot of data and no good way of backing it up to the cloud. Cloud backup becomes troublesome at 2 TB or so.
+The backuptool is intended to make making backups on LTO tape easy from Linux systems. Windows/Mac support is not a goal of the project. It is targeted at the people that have a lot of data and no good way of backing it up to the cloud. Cloud backup becomes troublesome when data volumes exceed 2 TB.
 
 As a secondary goal; the tapes created should be fully usable even if the tool that generated them is lost. To that end, the GNU tar tool is used in the background. To make restores as fast as possible, no spanning of data over multiple tapes is allowed by the tool itself. At the beginning of a tape is the manifest.txt file which describes the files contained on the tape together with their SHA1 checksum. If a tape is found, and the user has no idea what is on the tape, popping it in the drive and running:
 `tar --occurrence=1 -xvf /dev/nst0 manifest.txt`
@@ -20,6 +20,7 @@ The database (called catalog from now on) contains the following information abo
 1. sha1 checksum
 1. size
 1. on_disk flag
+
 The entry of note here is the on_disk flag. It is possible that a file will remain in the catalog, even if it is deleted from the server. As long as the file is on one of the tapes, the catalog will know about that file. It is therefore not deleted from the catalog. It's on_disk flag will be set to 0.
 ## Installation
 Installation is painless on Ubuntu Linux. Since the tool is built to be as lightweight as possible, you will only need Ruby and the ruby sqlite3 bindings. It is however recommended to pull the tool via git, so you can get easy updates. The recommended installation procedure is outlined below:
