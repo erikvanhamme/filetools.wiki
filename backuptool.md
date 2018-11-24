@@ -33,6 +33,12 @@ sudo ln -s /usr/local/src/filetools/backuptool backuptool
 mkdir -p ~/.local/share/backuptool
 ```
 The catalog is stored in `~/.local/share/backuptool/backuptool.db`. It is created upon first execution of the tool.
+## Update
+If you followed the above installation, updating the tool is as easy as:
+```
+cd /usr/local/src/filetools
+git pull
+```
 ## Catalog
 The catalog is the database backing the backuptool script. It is located in `~/.local/share/backuptool/backuptool.db`.  It is critical that you do NOT loose this file. Since it is much smaller then the actual data to be backed up, consider backing up that file to Google Drive, Dropbox, Crashplan, ... whatever.
 ### Entities
