@@ -33,5 +33,86 @@ mkdir -p ~/.local/share/backuptool
 ```
 The catalog is stored in `~/.local/share/backuptool/backuptool.db`. It is created upon first execution of the tool.
 ## Command line
-## Feature descriptions
-## Use cases
+A commandline invocation of the backuptool contains 3 different things:
+1. One, and only one action.
+1. Zero to N modifiers.
+1. Zero to N action arguments.
+The order in which the types appear is not important, however the order of the action arguments is. This means that:
+```
+backuptool --action --modifier1 ARG1 --modifier --modifier2 ARG2
+```
+Is the same as:
+```
+backuptool --modifier2 --modifier1 --action ARG1 ARG2
+```
+But is not the same as:
+```
+backuptool --modifier2 --modifier1 --action ARG2 ARG1
+```
+Use whatever ordering you like, as long as you keep the action arguments in order.
+
+There is commandline help available by using `-h` or `--help`. This will produce this output:
+```
+Backuptool (version: 2, db_version: 3)
+Usage help:
+===========
+Actions:
+--------
+Misc:
+-h        --help                             Displays this help.
+Paths:
+          --add-paths PATH...                Adds paths to database.
+          --update PATH...                   Updates paths in database.
+          --remove-paths PATH...             Removes paths from database.
+          --prune PATH...                    Checks database paths for removed files.
+          --check PATH...                    Checks database paths for duplicates.
+Tapes:
+          --add-tapes LABEL...               Adds tapes to database.
+          --remove-tapes LABEL...            Removes tapes from database.
+          --list-tapes <SEARCHTERM...>       Lists tapes in database.
+          --info-tapes <LABEL...>            Shows info about tapes in database.
+          --manifest LABEL                   Shows the files on a tape.
+          --mark-erased LABEL...             Marks tapes as erased.
+          --mark-written LABEL...            Marks tapes as written.
+          --mark-verified LABEL...           Marks tapes as verified.
+          --erase LABEL DEVICE               Erases the tape on the device.
+          --write LABEL DEVICE               Writes the tape on the device.
+          --verify LABEL DEVICE              Verifies the tape on the device.
+          --write-verify LABEL DEVICE        Writes and verifies the tape on the device.
+          --replace LABEL LABEL              Replaces the tape in the database.
+          --stage LABEL PATH                 Stages the tarball in the given path.
+Tapesets:
+          --add-tapeset NAME PATH...         Adds a tapeset to the database.
+          --remove-tapesets NAME...          Removes tapesets from the database.
+          --rename NAME NAME                 Renames a tapeset in the database.
+          --list-tapesets <SEARCHTERM...>    Lists tapesets in the database.
+          --info-tapesets <NAME...>          Shows info about tapesets in the database.
+Modifiers:
+----------
+Misc:
+-v        --verbose                          Run verbosely.
+-q        --quiet                            Run quietly.
+          --sql                              Shows SQL queries. Useful for debugging.
+          --async                            Database in async mode. Unsafe if PC unstable or power cut.
+Tapes:
+          --rewind                           Rewinds tape after write or verify.
+          --offline                          Offlines (ejects) tape after write or verify.
+          --compression                      Enables the tape drives hardware compression.
+Tapesets:
+-2        --double                           Double redundancy for --add-tapeset.
+-3        --triple                           Triple redundancy for --add-tapeset.
+-i        --incremental                      Incremental tapeset creation for --add-tapeset.
+          --ffd                              First Fit Decreasing bin packing for --add-tapeset.
+          --no-tape-level                    Fill tape to max instead of leveling for --add-tapeset.
+```
+There is commandline help foreseen
+### Actions
+#### --help
+Displays usage help.
+#### --add-paths
+This action recursively adds paths to the catalog. Each argument is treated as a path which will be scanned recursively for files. All the files that are not in the database already will be hashed (SHA1) and added to the database. If a non-existant path is supplied, the backuptool will complain.
+#### --update
+This action recursively updates paths in the catalog. Each argument is treated as a path which will be scanned recursively for files. The found files are then compared to the catalog. If a file with the exact same absolute path is in the catalog, the mtime and size will be compared.
+* If the mtime and size are the same, no further action is taken.
+* If the mtime and size are different, the file is hashed (SHA1). After the hashing, the tool checks if the old file is written on a tape. If it is written on a tape, the old file is flagged as not on disk (on_disk=0) and a new file is added to the catalog. If the old file was not on a tape, the record in the catalog is updated with the new size, mtime and sha1.
+
